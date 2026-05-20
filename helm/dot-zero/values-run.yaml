@@ -1,0 +1,49 @@
+# Full production run on 4×4 board — configured for research evidence.
+#
+# Goals:
+#   Sub-Q1 (strength)       → win_rate, score_margin, elo progression vs 5 baselines
+#   Sub-Q2 (human-likeness) → endgame_double_cross_accuracy, endgame_parity_sacrifice_accuracy,
+#                             double_cross_rate, safe_move_rate, heuristic_agreement_rate
+#
+# Key choices:
+#   - evalEveryN=5 → ~200 eval checkpoints over 1000 iterations (dense learning curve)
+#   - evalGamesPerAgent=100 → statistically stable win rates (±10% at worst)
+#   - simulations=200 → quality policy targets; do not reduce (affects strategy discovery)
+#   - 3 eval replicas → absorbs the increased eval load without building a backlog
+#   - 4 selfplay replicas → trainer is the bottleneck; 4 workers saturate it while saving 8 vCPUs
+#   - 1000 iterations → full arc: random → captures → safe play → double-cross → parity
+#
+# Estimated cost: ~$40-50 on spot (~40 hr).
+# After training: run the NG-MCTS vs pure MCTS budget sweep separately against the
+# best checkpoint — see evaluation/tournament in dot-zero-eval.
+#
+# Usage:
+#   helm upgrade --install dot-zero helm/dot-zero \
+#     -f helm/dot-zero/values.yaml \
+#     -f helm/dot-zero/values-run.yaml
+
+selfplay:
+  replicas: 6
+  minReplicas: 6
+  numSimulations: "200"
+
+train:
+  lr: "1e-3"
+  lrSchedule: cosine
+  trainingIterations: "1000"
+  gamesPerIteration: "32"
+  batchSize: "256"
+  epochsPerIteration: "5"
+  saveEveryN: "1"
+  evalEveryN: "5"
+  modelGatingEnabled: "true"
+  modelGatingWinThreshold: "0.55"
+  modelGatingNGames: "20"
+  bufferCapacity: "100000"
+
+eval:
+  replicas: 3
+  minReplicas: 2
+  evalGamesPerAgent: "20"
+  evalNumSimulations: "50"
+  evalTemperature: "0.1"

@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dot-zero-selfplay
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: dot-zero-selfplay
+spec:
+  replicas: {{ .Values.selfplay.replicas }}
+  selector:
+    matchLabels:
+      app: dot-zero-selfplay
+  template:
+    metadata:
+      labels:
+        app: dot-zero-selfplay
+    spec:
+      serviceAccountName: {{ .Values.serviceAccountName }}
+      containers:
+        - name: selfplay
+          image: {{ .Values.registry }}/{{ .Values.selfplay.image.name }}:{{ .Values.selfplay.image.tag }}
+          resources: {{- toYaml .Values.selfplay.resources | nindent 12 }}
+          envFrom:
+            - configMapRef:
+                name: dot-zero-config
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NUM_SIMULATIONS
+              value: {{ .Values.selfplay.numSimulations | quote }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: dot-zero-selfplay-hpa
+  namespace: {{ .Values.namespace }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: dot-zero-selfplay
+  minReplicas: {{ .Values.selfplay.minReplicas | default 2 }}
+  maxReplicas: {{ .Values.selfplay.maxReplicas | default 32 }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

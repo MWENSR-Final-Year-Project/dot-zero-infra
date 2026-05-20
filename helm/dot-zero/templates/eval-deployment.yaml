@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dot-zero-eval
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: dot-zero-eval
+spec:
+  replicas: {{ .Values.eval.replicas }}
+  selector:
+    matchLabels:
+      app: dot-zero-eval
+  template:
+    metadata:
+      labels:
+        app: dot-zero-eval
+    spec:
+      serviceAccountName: {{ .Values.serviceAccountName }}
+      containers:
+        - name: eval
+          image: {{ .Values.registry }}/{{ .Values.eval.image.name }}:{{ .Values.eval.image.tag }}
+          resources: {{- toYaml .Values.eval.resources | nindent 12 }}
+          envFrom:
+            - configMapRef:
+                name: dot-zero-config
+          env:
+            - name: EVAL_GAMES_PER_AGENT
+              value: {{ .Values.eval.evalGamesPerAgent | quote }}
+            - name: EVAL_NUM_SIMULATIONS
+              value: {{ .Values.eval.evalNumSimulations | quote }}
+            - name: EVAL_TEMPERATURE
+              value: {{ .Values.eval.evalTemperature | quote }}
+            - name: ELO_INITIAL_RATING
+              value: {{ .Values.eval.eloInitialRating | quote }}
+            - name: ELO_K_FACTOR
+              value: {{ .Values.eval.eloKFactor | quote }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: dot-zero-eval-hpa
+  namespace: {{ .Values.namespace }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: dot-zero-eval
+  minReplicas: {{ .Values.eval.minReplicas | default 1 }}
+  maxReplicas: {{ .Values.eval.maxReplicas | default 8 }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

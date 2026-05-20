@@ -1,0 +1,10 @@
+project_id           = "your-gcp-project"
+region               = "us-central1"
+zone                 = "us-central1-a"
+gcs_bucket_name      = "dot-zero-training"
+bigtable_instance_id = "dot-zero-metrics"
+gke_cluster_name     = "dot-zero-cluster"
+cpu_node_count       = 3
+gpu_node_count       = 1
+gpu_type             = "nvidia-tesla-t4"
+spot                 = true   # ~70% cheaper; selfplay/eval tolerate preemption, trainer checkpoints on every save

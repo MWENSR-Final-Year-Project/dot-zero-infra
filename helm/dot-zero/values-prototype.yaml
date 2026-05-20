@@ -1,0 +1,26 @@
+# Prototype smoke-test — verifies the full pipeline runs end-to-end.
+# Target: ~15 minutes, < $1 on spot GKE.
+#
+# Usage:
+#   helm upgrade --install dot-zero helm/dot-zero \
+#     -f helm/dot-zero/values.yaml \
+#     -f helm/dot-zero/values-prototype.yaml
+
+selfplay:
+  replicas: 2
+  numSimulations: "25"
+
+train:
+  trainingIterations: "5"
+  gamesPerIteration: "2"
+  batchSize: "32"
+  epochsPerIteration: "2"
+  saveEveryN: "1"
+  evalEveryN: "2"
+  modelGatingEnabled: "false"
+  bufferCapacity: "1000"
+
+eval:
+  replicas: 1
+  evalGamesPerAgent: "2"
+  evalNumSimulations: "25"

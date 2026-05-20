@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dot-zero-config
+  namespace: {{ .Values.namespace }}
+data:
+  RUN_ID: {{ .Values.runId | quote }}
+  BOARD_SIZE: {{ .Values.boardSize | quote }}
+  NET_CHANNELS: {{ .Values.netChannels | quote }}
+  NET_RES_BLOCKS: {{ .Values.netResBlocks | quote }}
+  C_PUCT: {{ .Values.cPuct | quote }}
+  GCS_BUCKET: {{ .Values.gcsBucket | quote }}
+  MODELS_PREFIX: {{ .Values.modelsPrefix | quote }}
+  CHECKPOINTS_PREFIX: {{ .Values.checkpointsPrefix | quote }}
+  EVAL_REQUESTS_PREFIX: {{ .Values.evalRequestsPrefix | quote }}
+  BIGTABLE_PROJECT: {{ .Values.project | quote }}
+  BIGTABLE_INSTANCE: {{ .Values.bigtableInstance | quote }}
+  LOG_LEVEL: {{ .Values.logLevel | quote }}
+  TF_CPP_MIN_LOG_LEVEL: "2"
+  TOURNAMENT_BUDGETS: {{ .Values.eval.tournamentBudgets | quote }}
+  TOURNAMENT_GAMES_PER_BUDGET: {{ .Values.eval.tournamentGamesPerBudget | quote }}
+  TOURNAMENT_EVERY_N_EVALS: {{ .Values.eval.tournamentEveryNEvals | quote }}
