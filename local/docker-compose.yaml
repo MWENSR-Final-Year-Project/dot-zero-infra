@@ -1,0 +1,70 @@
+# Run from the repo root so Docker Compose picks up ../.env automatically:
+#   docker compose -f local/docker-compose.yaml up
+
+services:
+  selfplay:
+    image: ghcr.io/mwensr-final-year-project/dot-zero-selfplay:latest
+    platform: linux/amd64
+    volumes:
+      - local-data:/app/.local
+    environment:
+      LOCAL_DEV: "true"
+      LOCAL_DIR: .local
+      RUN_ID: ${RUN_ID:-dotzero_local_run}
+      BOARD_SIZE: "${BOARD_SIZE:-4}"
+      NET_CHANNELS: "${NET_CHANNELS:-64}"
+      NET_RES_BLOCKS: "${NET_RES_BLOCKS:-6}"
+      NUM_SIMULATIONS: "${NUM_SIMULATIONS:-50}"
+      C_PUCT: "${C_PUCT:-1.5}"
+      LOG_LEVEL: INFO
+      TF_CPP_MIN_LOG_LEVEL: "2"
+    deploy:
+      replicas: 2
+
+  train:
+    image: ghcr.io/mwensr-final-year-project/dot-zero-train:latest
+    platform: linux/amd64
+    depends_on:
+      - selfplay
+    volumes:
+      - local-data:/app/.local
+    environment:
+      LOCAL_DEV: "true"
+      LOCAL_DIR: .local
+      RUN_ID: ${RUN_ID:-dotzero_local_run}
+      BOARD_SIZE: "${BOARD_SIZE:-4}"
+      NET_CHANNELS: "${NET_CHANNELS:-64}"
+      NET_RES_BLOCKS: "${NET_RES_BLOCKS:-6}"
+      GAMES_PER_ITERATION: "${GAMES_PER_ITERATION:-4}"
+      BATCH_SIZE: "${BATCH_SIZE:-64}"
+      TRAINING_ITERATIONS: "${TRAINING_ITERATIONS:-20}"
+      EPOCHS_PER_ITERATION: "${EPOCHS_PER_ITERATION:-3}"
+      SAVE_EVERY_N_ITERATIONS: "1"
+      MODEL_GATING_ENABLED: "false"
+      LOG_LEVEL: INFO
+      LOG_DIR: /tmp/dotzero-logs
+      TF_CPP_MIN_LOG_LEVEL: "2"
+
+  eval:
+    image: ghcr.io/mwensr-final-year-project/dot-zero-eval:latest
+    platform: linux/amd64
+    depends_on:
+      - train
+    volumes:
+      - local-data:/app/.local
+    environment:
+      LOCAL_DEV: "true"
+      LOCAL_DIR: .local
+      BOARD_SIZE: "${BOARD_SIZE:-4}"
+      NET_CHANNELS: "${NET_CHANNELS:-64}"
+      NET_RES_BLOCKS: "${NET_RES_BLOCKS:-6}"
+      EVAL_REQUESTS_PREFIX: eval-requests/
+      EVAL_GAMES_PER_AGENT: "${EVAL_GAMES_PER_AGENT:-5}"
+      EVAL_NUM_SIMULATIONS: "${EVAL_NUM_SIMULATIONS:-25}"
+      EVAL_TEMPERATURE: "0.1"
+      C_PUCT: "${C_PUCT:-1.5}"
+      LOG_LEVEL: INFO
+      TF_CPP_MIN_LOG_LEVEL: "2"
+
+volumes:
+  local-data:

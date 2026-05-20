@@ -1,0 +1,87 @@
+project: dot-zero-research-training-2
+gcsBucket: dot-zero-training-research-2
+serviceAccountName: dot-zero-workload-sa
+namespace: dot-zero
+
+registry: ghcr.io/mwensr-final-year-project
+
+# Shared experiment config — lives in ConfigMap, consumed by all three services
+runId: dot_zero_smoke_run_001
+boardSize: "4"
+netChannels: "64"
+netResBlocks: "6"
+cPuct: "1.5"
+logLevel: INFO
+modelsPrefix: "/smoke/models/"
+checkpointsPrefix: "/smoke/checkpoints/"
+evalRequestsPrefix: "/smoke/eval-requests/"
+bigtableInstance: dot-zero-metrics
+
+selfplay:
+  image:
+    name: dot-zero-selfplay
+    tag: latest
+  replicas: 8
+  numSimulations: "200"
+  resources:
+    requests:
+      cpu: "1"
+      memory: "2Gi"
+    limits:
+      cpu: "2"
+      memory: "4Gi"
+
+train:
+  image:
+    name: dot-zero-train
+    tag: latest
+  trainingIterations: "100"
+  saveEveryN: "5"
+  gamesPerIteration: "16"
+  batchSize: "256"
+  epochsPerIteration: "5"
+  bufferCapacity: "100000"
+  lr: "1e-3"
+  lrSchedule: constant
+  evalEveryN: "10"
+  modelGatingEnabled: "true"
+  modelGatingWinThreshold: "0.55"
+  modelGatingNGames: "20"
+  gpuType: nvidia-tesla-t4
+  resources:
+    requests:
+      cpu: "2"
+      memory: "4Gi"
+    limits:
+      cpu: "4"
+      memory: "8Gi"
+
+eval:
+  image:
+    name: dot-zero-eval
+    tag: latest
+  replicas: 1
+  evalGamesPerAgent: "20"
+  evalNumSimulations: "50"
+  evalTemperature: "0.1"
+  eloInitialRating: "1000"
+  eloKFactor: "32"
+  tournamentBudgets: "50,100,200,250"
+  tournamentGamesPerBudget: "50"
+  tournamentEveryNEvals: "10"
+  resources:
+    requests:
+      cpu: "2"
+      memory: "4Gi"
+    limits:
+      cpu: "4"
+      memory: "8Gi"
+
+tensorboard:
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "512Mi"
+    limits:
+      cpu: "500m"
+      memory: "1Gi"

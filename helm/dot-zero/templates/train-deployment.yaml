@@ -1,0 +1,50 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: dot-zero-train
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: dot-zero-train
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: dot-zero-train
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ .Values.serviceAccountName }}
+      containers:
+        - name: trainer
+          image: {{ .Values.registry }}/{{ .Values.train.image.name }}:{{ .Values.train.image.tag }}
+          resources: {{- toYaml .Values.train.resources | nindent 12 }}
+          envFrom:
+            - configMapRef:
+                name: dot-zero-config
+          env:
+            - name: LOG_DIR
+              value: "gs://{{ .Values.gcsBucket }}/logs"
+            - name: TRAINING_ITERATIONS
+              value: {{ .Values.train.trainingIterations | quote }}
+            - name: SAVE_EVERY_N_ITERATIONS
+              value: {{ .Values.train.saveEveryN | quote }}
+            - name: GAMES_PER_ITERATION
+              value: {{ .Values.train.gamesPerIteration | quote }}
+            - name: BATCH_SIZE
+              value: {{ .Values.train.batchSize | quote }}
+            - name: EPOCHS_PER_ITERATION
+              value: {{ .Values.train.epochsPerIteration | quote }}
+            - name: BUFFER_CAPACITY
+              value: {{ .Values.train.bufferCapacity | quote }}
+            - name: LR
+              value: {{ .Values.train.lr | quote }}
+            - name: LR_SCHEDULE
+              value: {{ .Values.train.lrSchedule | quote }}
+            - name: EVAL_EVERY_N_ITERATIONS
+              value: {{ .Values.train.evalEveryN | quote }}
+            - name: MODEL_GATING_ENABLED
+              value: {{ .Values.train.modelGatingEnabled | quote }}
+            - name: MODEL_GATING_WIN_THRESHOLD
+              value: {{ .Values.train.modelGatingWinThreshold | quote }}
+            - name: MODEL_GATING_N_GAMES
+              value: {{ .Values.train.modelGatingNGames | quote }}
